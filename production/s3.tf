@@ -1118,12 +1118,6 @@ resource "aws_s3_bucket_versioning" "cognito_logs" {
   }
 }
 
-resource "aws_s3_bucket_logging" "cognito_logs" {
-  bucket        = aws_s3_bucket.cognito_logs.id
-  target_bucket = aws_s3_bucket.s3_logs.id
-  target_prefix = "cognito-logs/"
-}
-
 resource "aws_s3_bucket_lifecycle_configuration" "cognito_logs" {
   bucket = aws_s3_bucket.cognito_logs.id
 
