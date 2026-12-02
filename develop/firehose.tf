@@ -203,6 +203,44 @@ resource "aws_kinesis_firehose_delivery_stream" "sns_logs" {
 
 
 # ===============================================================================
+# Amazon Data Firehose Stream (Amazon Cognito logs)
+# ===============================================================================
+resource "aws_kinesis_firehose_delivery_stream" "cognito_logs" {
+  name        = "${local.project}-${local.env}-adf-cognito-logs-to-s3"
+  destination = "extended_s3"
+
+  extended_s3_configuration {
+    role_arn           = aws_iam_role.amazon_data_firehose.arn
+    bucket_arn         = aws_s3_bucket.cognito_logs.arn
+    buffering_size     = 64
+    buffering_interval = 300
+    prefix             = "${local.env}/cognito-logs/"
+    file_extension     = ".json"
+    custom_time_zone   = "Asia/Tokyo"
+    compression_format = "GZIP"
+  }
+
+  server_side_encryption {
+    enabled  = true
+    key_type = "AWS_OWNED_CMK"
+  }
+
+  lifecycle {
+    prevent_destroy = false
+  }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.amazon_data_firehose,
+    aws_s3_bucket.cognito_logs,
+  ]
+
+  tags = {
+    Name = "${local.project}-${local.env}-adf-cognito-logs-to-s3"
+  }
+}
+
+
+# ===============================================================================
 # Amazon Data Firehose Stream (Amazon EC2 Bastion logs)
 # ===============================================================================
 resource "aws_kinesis_firehose_delivery_stream" "ec2_bastion_logs" {
