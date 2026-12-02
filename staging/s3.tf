@@ -1059,6 +1059,138 @@ data "aws_iam_policy_document" "sns_event_logs" {
 
 
 # ===============================================================================
+# Amazon S3 Bucket for Amazon Cognito logs
+# ===============================================================================
+resource "aws_s3_bucket" "cognito_logs" {
+  bucket = "${local.project}-${local.env}-s3-cognito-logs-bucket"
+
+  tags = {
+    Name = "${local.project}-${local.env}-s3-cognito-logs-bucket"
+  }
+}
+
+resource "aws_s3_bucket_ownership_controls" "cognito_logs" {
+  bucket = aws_s3_bucket.cognito_logs.id
+
+  rule {
+    object_ownership = "BucketOwnerPreferred"
+  }
+}
+
+resource "aws_s3_bucket_acl" "cognito_logs" {
+  bucket = aws_s3_bucket.cognito_logs.id
+  acl    = "private"
+
+  depends_on = [
+    aws_s3_bucket_ownership_controls.cognito_logs,
+  ]
+}
+
+resource "aws_s3_bucket_public_access_block" "cognito_logs" {
+  bucket = aws_s3_bucket.cognito_logs.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "cognito_logs" {
+  bucket = aws_s3_bucket.cognito_logs.bucket
+
+  rule {
+    blocked_encryption_types = [
+      "SSE-C"
+    ]
+
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+    bucket_key_enabled = false
+  }
+}
+
+resource "aws_s3_bucket_versioning" "cognito_logs" {
+  bucket = aws_s3_bucket.cognito_logs.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_logging" "cognito_logs" {
+  bucket        = aws_s3_bucket.cognito_logs.id
+  target_bucket = aws_s3_bucket.s3_logs.id
+  target_prefix = "cognito-logs/"
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "cognito_logs" {
+  bucket = aws_s3_bucket.cognito_logs.id
+
+  rule {
+    id     = "transition-and-delete-object"
+    status = "Enabled"
+
+    filter {
+      object_size_greater_than = 0
+    }
+
+    transition {
+      days          = local.transition_days
+      storage_class = "GLACIER"
+    }
+
+    noncurrent_version_transition {
+      noncurrent_days = local.transition_days
+      storage_class   = "GLACIER"
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = local.expire_days
+    }
+  }
+
+  depends_on = [
+    aws_s3_bucket_versioning.cognito_logs,
+  ]
+}
+
+resource "aws_s3_bucket_policy" "cognito_logs" {
+  bucket = aws_s3_bucket.cognito_logs.id
+  policy = data.aws_iam_policy_document.cognito_logs.json
+}
+
+data "aws_iam_policy_document" "cognito_logs" {
+  statement {
+    sid    = "EnforceSSL"
+    effect = "Deny"
+    actions = [
+      "s3:*",
+    ]
+    resources = [
+      aws_s3_bucket.cognito_logs.arn,
+      "${aws_s3_bucket.cognito_logs.arn}/*",
+    ]
+
+    principals {
+      type = "AWS"
+      identifiers = [
+        "*",
+      ]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values = [
+        "false",
+      ]
+    }
+  }
+}
+
+
+# ===============================================================================
 # Amazon S3 Bucket for Amazon CloudFront logs
 # ===============================================================================
 resource "aws_s3_bucket" "cloudfront_logs" {
