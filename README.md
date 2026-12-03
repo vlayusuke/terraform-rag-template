@@ -58,9 +58,9 @@ Pythonのバージョンは、macOS上で[Homebrew](https://brew.sh/)を用い�
 | Environmtnt | Resource | Notice           |
 | :---------- | -------: | :--------------- |
 | root        |       5  | N/A              |
-| develop     |     394  | N/A              |
-| staging     |     394  | N/A              |
-| production  |     394  | N/A              |
+| develop     |     412  | N/A              |
+| staging     |     412  | N/A              |
+| production  |     412  | N/A              |
 | audit       |     137  | Each AWS account |
 
 ## 環境構築をする際の注意事項
@@ -122,7 +122,9 @@ backend "s3" {
 }
 ```
 
-に指定されている`bucket`ディレクティブと同じ名称のS3バケットを作成します。さらに、作成したS3バケットには、`key`プレフィックスを作成してください。Terraformコマンドの実行時には、作成した`key`プレフィックス内に`example-environment.terraform.tfstate`ファイルが作成されます。
+で設定している`bucket`ディレクティブと同じ名称のS3バケットを作成します(このS3バケットはTerraform管理外となります)。
+
+また、作成したS3バケットには、`key`プレフィックスを作成してください。Terraformコマンドの実行時には、作成した`key`プレフィックス内に`example-environment.terraform.tfstate`ファイルが作成されます。
 
 > 注意: `audit/terraform.tf`のバックエンド設定では、Terraformの`data`や`output`を使って`bucket`名を動的に解決できません。`terraform init`コマンド実行時に`-backend-config="bucket=..."`引数を用いて、明示的にS3バケット名を指定してください。
 
@@ -177,15 +179,15 @@ dig +noall +answer {env}.rag.example.org. ns
 
 ### 本番環境
 
-![本番環境](./terraform-rag-template-v1.4-en-prd.png)
+![本番環境](./terraform-rag-template-v1.5-en-prd.png)
 
 ### ステージング環境
 
-![ステージング環境](./terraform-rag-template-v1.4-en-stg.png)
+![ステージング環境](./terraform-rag-template-v1.5-en-stg.png)
 
 ### 開発環境
 
-![開発環境](./terraform-rag-template-v1.4-en-dev.png)
+![開発環境](./terraform-rag-template-v1.5-en-dev.png)
 
 ## コスト
 
