@@ -163,6 +163,45 @@ resource "aws_cloudwatch_log_subscription_filter" "sns_to_lambda" {
 
 
 # ===============================================================================
+# Amazon CloudWatch Log group for Amazon Cognito
+# ===============================================================================
+resource "aws_cloudwatch_log_group" "cognito" {
+  name              = "${local.project}-${local.env}-cwt-cgt-cwtlog"
+  retention_in_days = local.retention_in_days
+  log_group_class   = "STANDARD"
+
+  tags = {
+    Name = "${local.project}-${local.env}-cwt-cgt-cwtlog"
+  }
+}
+
+resource "aws_cloudwatch_log_stream" "cognito" {
+  name           = "${local.project}-${local.env}-cwt-cgt-cwtstream"
+  log_group_name = aws_cloudwatch_log_group.cognito.name
+}
+
+resource "aws_cloudwatch_log_subscription_filter" "cognito_to_lambda" {
+  name            = "${local.project}-${local.env}-cwt-cgt-to-lmd"
+  log_group_name  = aws_cloudwatch_log_group.cognito.name
+  filter_pattern  = ""
+  destination_arn = aws_lambda_function.lambda_log_error_alert.arn
+}
+
+resource "aws_cloudwatch_log_subscription_filter" "cognito_to_firehose" {
+  name            = "${local.project}-${local.env}-cwt-cgt-to-adf"
+  log_group_name  = aws_cloudwatch_log_group.cognito.name
+  filter_pattern  = ""
+  destination_arn = aws_kinesis_firehose_delivery_stream.cognito_logs.arn
+  role_arn        = aws_iam_role.cloudwatch_logs_to_amazon_data_firehose.arn
+  distribution    = "ByLogStream"
+
+  depends_on = [
+    aws_iam_role_policy_attachment.cloudwatch_logs_to_amazon_data_firehose,
+  ]
+}
+
+
+# ===============================================================================
 # Amazon CloudWatch Log group for AWS Lambda Function
 # ===============================================================================
 resource "aws_cloudwatch_log_group" "lambda_function" {
