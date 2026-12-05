@@ -787,6 +787,352 @@ resource "aws_iam_role_policy_attachment" "rds_performance_insights" {
 
 
 # ===============================================================================
+# AWS IAM for Amazon Cognito
+# ===============================================================================
+resource "aws_iam_role" "cognito_service" {
+  name               = "${local.project}-${local.env}-iam-cognito-service-role"
+  path               = "/"
+  assume_role_policy = data.aws_iam_policy_document.cognito_service_assume.json
+
+  tags = {
+    Name = "${local.project}-${local.env}-iam-cognito-service-role"
+  }
+}
+
+data "aws_iam_policy_document" "cognito_service_assume" {
+  statement {
+    sid    = "CognitoServiceAssume"
+    effect = "Allow"
+    actions = [
+      "sts:AssumeRole",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "cognito-idp.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values = [
+        data.aws_caller_identity.current.account_id,
+      ]
+    }
+  }
+}
+
+resource "aws_iam_policy" "cognito_cloudwatch_logs" {
+  name   = "${local.project}-${local.env}-iam-cognito-cwt-logs-policy"
+  path   = "/"
+  policy = data.aws_iam_policy_document.cognito_cloudwatch_logs.json
+
+  tags = {
+    Name = "${local.project}-${local.env}-iam-cognito-cwt-logs-policy"
+  }
+}
+
+data "aws_iam_policy_document" "cognito_cloudwatch_logs" {
+  statement {
+    sid    = "CognitoCloudWatchLogsWrite"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogDelivery",
+      "logs:GetLogDelivery",
+      "logs:UpdateLogDelivery",
+      "logs:DeleteLogDelivery",
+      "logs:ListLogDeliveries",
+      "logs:PutResourcePolicy",
+      "logs:DescribeResourcePolicies",
+      "logs:DescribeLogGroups",
+    ]
+    resources = [
+      aws_cloudwatch_log_group.cognito.arn,
+    ]
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "cognito_cloudwatch_logs" {
+  role       = aws_iam_role.cognito_service.name
+  policy_arn = aws_iam_policy.cognito_cloudwatch_logs.arn
+}
+
+
+# ===============================================================================
+# AWS IAM Role for Cognito Google Identity Provider
+# ===============================================================================
+resource "aws_iam_role" "cognito_google_idp" {
+  name               = "${local.project}-${local.env}-iam-cognito-google-idp-role"
+  path               = "/"
+  assume_role_policy = data.aws_iam_policy_document.cognito_google_idp_assume.json
+
+  tags = {
+    Name = "${local.project}-${local.env}-iam-cognito-google-idp-role"
+  }
+}
+
+data "aws_iam_policy_document" "cognito_google_idp_assume" {
+  statement {
+    sid    = "CognitoGoogleIDPAssume"
+    effect = "Allow"
+    actions = [
+      "sts:AssumeRole",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "cognito-idp.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values = [
+        data.aws_caller_identity.current.account_id,
+      ]
+    }
+  }
+}
+
+
+# ===============================================================================
+# AWS IAM Role for Cognito Client-side Application Access
+# ===============================================================================
+resource "aws_iam_role" "cognito_app_access" {
+  name               = "${local.project}-${local.env}-iam-cognito-app-access-role"
+  path               = "/"
+  assume_role_policy = data.aws_iam_policy_document.cognito_app_access_assume.json
+
+  tags = {
+    Name = "${local.project}-${local.env}-iam-cognito-app-access-role"
+  }
+}
+
+data "aws_iam_policy_document" "cognito_app_access_assume" {
+  statement {
+    sid    = "CognitoAppAssume"
+    effect = "Allow"
+    actions = [
+      "sts:AssumeRoleWithWebIdentity",
+    ]
+
+    principals {
+      type = "Federated"
+      identifiers = [
+        "cognito-identity.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "cognito-identity.amazonaws.com:aud"
+      values = [
+        aws_cognito_user_pool.main.id,
+      ]
+    }
+
+    condition {
+      test     = "ForAllValues:StringLike"
+      variable = "cognito-identity.amazonaws.com:sub"
+      values = [
+        "*",
+      ]
+    }
+  }
+}
+
+resource "aws_iam_policy" "cognito_app_operations" {
+  name   = "${local.project}-${local.env}-iam-cognito-app-operations-policy"
+  path   = "/"
+  policy = data.aws_iam_policy_document.cognito_app_operations.json
+
+  tags = {
+    Name = "${local.project}-${local.env}-iam-cognito-app-operations-policy"
+  }
+}
+
+data "aws_iam_policy_document" "cognito_app_operations" {
+  statement {
+    sid    = "CognitoUserOperations"
+    effect = "Allow"
+    actions = [
+      "cognito-idp:InitiateAuth",
+      "cognito-idp:RespondToAuthChallenge",
+      "cognito-idp:SignUp",
+      "cognito-idp:ConfirmSignUp",
+      "cognito-idp:ForgotPassword",
+      "cognito-idp:ConfirmForgotPassword",
+      "cognito-idp:ResendConfirmationCode",
+      "cognito-idp:ChangePassword",
+      "cognito-idp:GetUser",
+      "cognito-idp:UpdateUserAttributes",
+      "cognito-idp:VerifyUserAttribute",
+      "cognito-idp:GlobalSignOut",
+    ]
+    resources = [
+      aws_cognito_user_pool.main.arn,
+    ]
+  }
+
+  statement {
+    sid    = "CognitoUserPoolClientAccess"
+    effect = "Allow"
+    actions = [
+      "cognito-idp:GetUserPoolMfaConfig",
+      "cognito-idp:GetSigningCertificate",
+    ]
+    resources = [
+      aws_cognito_user_pool.main.arn,
+    ]
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "cognito_app_operations" {
+  role       = aws_iam_role.cognito_app_access.name
+  policy_arn = aws_iam_policy.cognito_app_operations.arn
+}
+
+
+# ===============================================================================
+# AWS IAM Role for Cognito Backend Application Access
+# ===============================================================================
+resource "aws_iam_role" "cognito_backend_access" {
+  name               = "${local.project}-${local.env}-iam-cognito-backend-access-role"
+  path               = "/"
+  assume_role_policy = data.aws_iam_policy_document.cognito_backend_access_assume.json
+
+  tags = {
+    Name = "${local.project}-${local.env}-iam-cognito-backend-access-role"
+  }
+}
+
+data "aws_iam_policy_document" "cognito_backend_access_assume" {
+  statement {
+    sid    = "CognitoBackendAssume"
+    effect = "Allow"
+    actions = [
+      "sts:AssumeRole",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "ecs-tasks.amazonaws.com",
+        "lambda.amazonaws.com",
+        "ec2.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values = [
+        data.aws_caller_identity.current.account_id,
+      ]
+    }
+  }
+}
+
+resource "aws_iam_policy" "cognito_backend_admin_operations" {
+  name   = "${local.project}-${local.env}-iam-cognito-backend-admin-policy"
+  path   = "/"
+  policy = data.aws_iam_policy_document.cognito_backend_admin_operations.json
+
+  tags = {
+    Name = "${local.project}-${local.env}-iam-cognito-backend-admin-policy"
+  }
+}
+
+data "aws_iam_policy_document" "cognito_backend_admin_operations" {
+  statement {
+    sid    = "CognitoAdminUserManagement"
+    effect = "Allow"
+    actions = [
+      "cognito-idp:AdminGetUser",
+      "cognito-idp:AdminUpdateUserAttributes",
+      "cognito-idp:AdminSetUserPassword",
+      "cognito-idp:AdminResetUserPassword",
+      "cognito-idp:AdminUserGlobalSignOut",
+      "cognito-idp:AdminConfirmSignUp",
+      "cognito-idp:AdminCreateUser",
+      "cognito-idp:AdminDeleteUser",
+      "cognito-idp:AdminEnableUser",
+      "cognito-idp:AdminDisableUser",
+      "cognito-idp:AdminListUserAuthEvents",
+      "cognito-idp:AdminListGroups",
+      "cognito-idp:AdminListGroupsForUser",
+      "cognito-idp:AdminAddUserToGroup",
+      "cognito-idp:AdminRemoveUserFromGroup",
+    ]
+    resources = [
+      aws_cognito_user_pool.main.arn,
+    ]
+  }
+
+  statement {
+    sid    = "CognitoListUsers"
+    effect = "Allow"
+    actions = [
+      "cognito-idp:ListUsers",
+      "cognito-idp:ListGroups",
+      "cognito-idp:ListUserPoolClients",
+      "cognito-idp:DescribeUserPool",
+      "cognito-idp:DescribeUserPoolClient",
+    ]
+    resources = [
+      aws_cognito_user_pool.main.arn,
+    ]
+  }
+
+  statement {
+    sid    = "CognitoAdminAuthFlow"
+    effect = "Allow"
+    actions = [
+      "cognito-idp:AdminInitiateAuth",
+      "cognito-idp:AdminRespondToAuthChallenge",
+    ]
+    resources = [
+      aws_cognito_user_pool.main.arn,
+    ]
+  }
+
+  statement {
+    sid    = "CognitoDeviceManagement"
+    effect = "Allow"
+    actions = [
+      "cognito-idp:AdminForgetDeviceUser",
+      "cognito-idp:AdminGetDevice",
+      "cognito-idp:AdminListDevices",
+    ]
+    resources = [
+      aws_cognito_user_pool.main.arn,
+    ]
+  }
+
+  statement {
+    sid    = "CognitoMFAManagement"
+    effect = "Allow"
+    actions = [
+      "cognito-idp:AdminSetUserMFAPreference",
+      "cognito-idp:AdminGetUserMFAConfig",
+    ]
+    resources = [
+      aws_cognito_user_pool.main.arn,
+    ]
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "cognito_backend_admin_operations" {
+  role       = aws_iam_role.cognito_backend_access.name
+  policy_arn = aws_iam_policy.cognito_backend_admin_operations.arn
+}
+
+
+# ===============================================================================
 # AWS IAM for Amazon CloudWatch Synthetics
 # ===============================================================================
 resource "aws_iam_role" "cloudwatch_synthetics" {
