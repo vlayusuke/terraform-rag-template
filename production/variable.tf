@@ -42,3 +42,17 @@ variable "basic_auth_password" {
   type      = string
   sensitive = true
 }
+
+
+# ================================================================================
+# Amazon Cognito Google OAuth Client Settings
+# ================================================================================
+variable "google_client_id" {
+  type      = string
+  sensitive = true
+}
+
+variable "google_client_secret" {
+  type      = string
+  sensitive = true
+}

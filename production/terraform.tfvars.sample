@@ -9,3 +9,7 @@ aws_key_pub_bastion = ""
 # Amazon CloudFront Key-Value Store Settings
 basic_auth_username = ""
 basic_auth_password = ""
+
+# Amazon Cognito Google OAuth Client Settings
+google_client_id = ""
+google_client_secret = ""
