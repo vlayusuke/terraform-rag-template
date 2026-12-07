@@ -113,45 +113,44 @@ data "aws_ssm_parameter" "x86_64_al2023_ami" {
 }
 
 
-# If you want to use Amazon EC2 Instance Connect Endpoint, uncomment the following code and run `terraform apply` after creating the EC2 instance for Bastion. Note that you need to create a security group for EC2 Instance Connect Endpoint before applying the changes.
 # ================================================================================
 # Amazon EC2 Instance Connect Endpoint
 # ================================================================================
-# resource "aws_ec2_instance_connect_endpoint" "eic_endpoint_a" {
-#   ip_address_type = "ipv4"
-#   subnet_id       = aws_subnet.main_private[0].id
-#
-#   depends_on = [
-#     aws_security_group.eic,
-#   ]
-#
-#   tags = {
-#     Name = "${local.project}-${local.env}-eic-endpoint-a"
-#   }
-# }
-#
-# resource "aws_ec2_instance_connect_endpoint" "eic_endpoint_c" {
-#   ip_address_type = "ipv4"
-#   subnet_id       = aws_subnet.main_private[1].id
-#
-#   depends_on = [
-#     aws_security_group.eic,
-#   ]
-#
-#   tags = {
-#     Name = "${local.project}-${local.env}-eic-endpoint-c"
-#   }
-# }
-#
-# resource "aws_ec2_instance_connect_endpoint" "eic_endpoint_d" {
-#   ip_address_type = "ipv4"
-#   subnet_id       = aws_subnet.main_private[2].id
-#
-#   depends_on = [
-#     aws_security_group.eic,
-#   ]
-#
-#   tags = {
-#     Name = "${local.project}-${local.env}-eic-endpoint-d"
-#   }
-# }
+resource "aws_ec2_instance_connect_endpoint" "eic_endpoint_a" {
+  ip_address_type = "ipv4"
+  subnet_id       = aws_subnet.main_private[0].id
+
+  depends_on = [
+    aws_security_group.eic,
+  ]
+
+  tags = {
+    Name = "${local.project}-${local.env}-eic-endpoint-a"
+  }
+}
+
+resource "aws_ec2_instance_connect_endpoint" "eic_endpoint_c" {
+  ip_address_type = "ipv4"
+  subnet_id       = aws_subnet.main_private[1].id
+
+  depends_on = [
+    aws_security_group.eic,
+  ]
+
+  tags = {
+    Name = "${local.project}-${local.env}-eic-endpoint-c"
+  }
+}
+
+resource "aws_ec2_instance_connect_endpoint" "eic_endpoint_d" {
+  ip_address_type = "ipv4"
+  subnet_id       = aws_subnet.main_private[2].id
+
+  depends_on = [
+    aws_security_group.eic,
+  ]
+
+  tags = {
+    Name = "${local.project}-${local.env}-eic-endpoint-d"
+  }
+}
