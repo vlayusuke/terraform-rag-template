@@ -123,8 +123,12 @@ resource "aws_cloudwatch_event_rule" "cloudtrail" {
       "eventSource" : [
         "signin.amazonaws.com",
         "monitoring.amazonaws.com",
-        "cloudfront.amazonaws.com",
         "iam.amazonaws.com",
+        "cloudfront.amazonaws.com",
+        "acm.amazonaws.com",
+        "cognito-idp.amazonaws.com",
+        "cognito-identity.amazonaws.com",
+        "cognito-sync.amazonaws.com",
         "ec2.amazonaws.com",
         "bedrock.amazonaws.com",
         "rds.amazonaws.com",
@@ -137,6 +141,7 @@ resource "aws_cloudwatch_event_rule" "cloudtrail" {
         "secretsmanager.amazonaws.com",
         "logs.amazonaws.com",
         "wafv2.amazonaws.com",
+        "backup.amazonaws.com",
       ]
     }
   })
