@@ -17,6 +17,17 @@ resource "aws_lambda_function" "request_api" {
     "arm64",
   ]
 
+  vpc_config {
+    subnet_ids = [
+      for subnet in aws_subnet.main_private :
+      subnet.id
+    ]
+
+    security_group_ids = [
+      aws_security_group.lambda.id,
+    ]
+  }
+
   lifecycle {
     ignore_changes = [
       source_code_hash,
@@ -26,6 +37,7 @@ resource "aws_lambda_function" "request_api" {
   depends_on = [
     aws_kms_key.lambda,
     aws_iam_role_policy_attachment.lambda_request_api,
+    aws_iam_role_policy_attachment.lambda_request_api_vpc,
   ]
 
   tags = {
@@ -67,6 +79,17 @@ resource "aws_lambda_function" "response_api" {
     "arm64",
   ]
 
+  vpc_config {
+    subnet_ids = [
+      for subnet in aws_subnet.main_private :
+      subnet.id
+    ]
+
+    security_group_ids = [
+      aws_security_group.lambda.id,
+    ]
+  }
+
   environment {
     variables = {
       AGENT_ID       = aws_bedrockagent_agent.bedrock_agent.id
@@ -83,6 +106,7 @@ resource "aws_lambda_function" "response_api" {
   depends_on = [
     aws_kms_key.lambda,
     aws_iam_role_policy_attachment.lambda_response_api,
+    aws_iam_role_policy_attachment.lambda_response_api_vpc,
   ]
 
   tags = {
