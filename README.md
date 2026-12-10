@@ -179,15 +179,15 @@ dig +noall +answer {env}.rag.example.org. ns
 
 ### 本番環境
 
-![本番環境](./terraform-rag-template-v1.5-en-prd.png)
+![本番環境](./terraform-rag-template-v1.6-en-prd.png)
 
 ### ステージング環境
 
-![ステージング環境](./terraform-rag-template-v1.5-en-stg.png)
+![ステージング環境](./terraform-rag-template-v1.6-en-stg.png)
 
 ### 開発環境
 
-![開発環境](./terraform-rag-template-v1.5-en-dev.png)
+![開発環境](./terraform-rag-template-v1.6-en-dev.png)
 
 ## コスト
 
