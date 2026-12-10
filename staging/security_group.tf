@@ -66,6 +66,29 @@ resource "aws_security_group" "bastion" {
 
 
 # ===============================================================================
+# Security Group for AWS Lambda
+# ===============================================================================
+resource "aws_security_group" "lambda" {
+  name        = "${local.project}-${local.env}-sgr-lambda"
+  description = "Security Group for AWS Lambda functions"
+  vpc_id      = aws_vpc.main.id
+
+  egress {
+    from_port = 0
+    to_port   = 65535
+    protocol  = "tcp"
+    cidr_blocks = [
+      local.default_gateway_cidr,
+    ]
+  }
+
+  tags = {
+    Name = "${local.project}-${local.env}-sgr-lambda"
+  }
+}
+
+
+# ===============================================================================
 # Security Group for Amazon Aurora Serverless v2
 # ===============================================================================
 resource "aws_security_group" "rds" {
@@ -74,32 +97,12 @@ resource "aws_security_group" "rds" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "Allow PostgreSQL traffic from Bastion"
+    description = "Allow PostgreSQL traffic from Lambda functions"
     from_port   = 5432
     to_port     = 5432
     protocol    = "tcp"
     security_groups = [
-      aws_security_group.bastion.id,
-    ]
-  }
-
-  ingress {
-    description = "Allow PostgreSQL traffic from EC2 Instance Connector Endpoint"
-    from_port   = 5432
-    to_port     = 5432
-    protocol    = "tcp"
-    security_groups = [
-      aws_security_group.eic.id,
-    ]
-  }
-
-  ingress {
-    description = "Allow PostgreSQL traffic from Amazon Bedrock"
-    from_port   = 5432
-    to_port     = 5432
-    protocol    = "tcp"
-    cidr_blocks = [
-      local.default_gateway_cidr,
+      aws_security_group.lambda.id,
     ]
   }
 
