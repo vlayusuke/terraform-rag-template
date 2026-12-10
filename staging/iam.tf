@@ -214,6 +214,11 @@ resource "aws_iam_role_policy_attachment" "lambda_request_api" {
   policy_arn = aws_iam_policy.lambda_request_api.arn
 }
 
+resource "aws_iam_role_policy_attachment" "lambda_request_api_vpc" {
+  role       = aws_iam_role.lambda_request_api.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+}
+
 
 # ===============================================================================
 # AWS IAM for AWS Lambda to Response API
@@ -301,6 +306,11 @@ data "aws_iam_policy_document" "lambda_response_api" {
 resource "aws_iam_role_policy_attachment" "lambda_response_api" {
   role       = aws_iam_role.lambda_response_api.name
   policy_arn = aws_iam_policy.lambda_response_api.arn
+}
+
+resource "aws_iam_role_policy_attachment" "lambda_response_api_vpc" {
+  role       = aws_iam_role.lambda_response_api.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
 }
 
 
