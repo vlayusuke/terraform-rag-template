@@ -5,6 +5,14 @@ resource "aws_api_gateway_rest_api" "request_api" {
   name        = "${local.project}-${local.env}-agw-request-api"
   description = "Amazon API Gateway for ${local.project}-${local.env} invoking AWS Lambda functions"
 
+  endpoint_configuration {
+    ip_address_type = "ipv4"
+
+    types = [
+      "REGIONAL",
+    ]
+  }
+
   tags = {
     Name = "${local.project}-${local.env}-agw-request-api"
   }
@@ -102,6 +110,14 @@ resource "aws_lambda_permission" "apigateway_request_api" {
 resource "aws_api_gateway_rest_api" "response_api" {
   name        = "${local.project}-${local.env}-agw-response-api"
   description = "Amazon API Gateway for ${local.project}-${local.env} invoking AWS Lambda functions"
+
+  endpoint_configuration {
+    ip_address_type = "ipv4"
+
+    types = [
+      "REGIONAL",
+    ]
+  }
 
   tags = {
     Name = "${local.project}-${local.env}-agw-response-api"
