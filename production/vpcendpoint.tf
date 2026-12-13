@@ -43,7 +43,7 @@ data "aws_iam_policy_document" "ssm" {
       "ssm:GetParametersByPath",
     ]
     resources = [
-      "*",
+      "arn:aws:ssm:${local.region}:${data.aws_caller_identity.current.account_id}:parameter/${local.project}-${local.env}-*",
     ]
 
     principals {
@@ -115,7 +115,119 @@ data "aws_iam_policy_document" "ssm_messages" {
 
 
 # ===============================================================================
-# VPC Endpoint (Amazon S3 Bucket)
+# VPC Endpoint (Amazon CloudWatch Logs - Interface Endpoint)
+# ===============================================================================
+resource "aws_vpc_endpoint" "cloudwatch_logs" {
+  vpc_id              = aws_vpc.main.id
+  service_name        = "com.amazonaws.${local.region}.logs"
+  service_region      = local.region
+  vpc_endpoint_type   = "Interface"
+  ip_address_type     = "ipv4"
+  private_dns_enabled = true
+
+  security_group_ids = [
+    aws_security_group.vpce_cloudwatch_logs.id,
+  ]
+
+  subnet_ids = [
+    for subnet in aws_subnet.main_private :
+    subnet.id
+  ]
+
+  dns_options {
+    dns_record_ip_type = "ipv4"
+  }
+
+  tags = {
+    Name = "${local.project}-${local.env}-vpce-cloudwatch-logs"
+  }
+}
+
+resource "aws_vpc_endpoint_policy" "cloudwatch_logs" {
+  vpc_endpoint_id = aws_vpc_endpoint.cloudwatch_logs.id
+  policy          = data.aws_iam_policy_document.cloudwatch_logs.json
+}
+
+data "aws_iam_policy_document" "cloudwatch_logs" {
+  statement {
+    sid    = "AllowCloudWatchLogsAccess"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = [
+      "arn:aws:logs:${local.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/*",
+      "arn:aws:logs:${local.region}:${data.aws_caller_identity.current.account_id}:log-group:${local.project}-${local.env}-*",
+    ]
+
+    principals {
+      type = "AWS"
+      identifiers = [
+        "*",
+      ]
+    }
+  }
+}
+
+
+# ===============================================================================
+# VPC Endpoint (AWS Secrets Manager - Interface Endpoint)
+# ===============================================================================
+resource "aws_vpc_endpoint" "secretsmanager" {
+  vpc_id              = aws_vpc.main.id
+  service_name        = "com.amazonaws.${local.region}.secretsmanager"
+  service_region      = local.region
+  vpc_endpoint_type   = "Interface"
+  ip_address_type     = "ipv4"
+  private_dns_enabled = true
+
+  security_group_ids = [
+    aws_security_group.vpce_secretsmanager.id,
+  ]
+
+  subnet_ids = [
+    for subnet in aws_subnet.main_private :
+    subnet.id
+  ]
+
+  dns_options {
+    dns_record_ip_type = "ipv4"
+  }
+
+  tags = {
+    Name = "${local.project}-${local.env}-vpce-secretsmanager"
+  }
+}
+
+resource "aws_vpc_endpoint_policy" "secretsmanager" {
+  vpc_endpoint_id = aws_vpc_endpoint.secretsmanager.id
+  policy          = data.aws_iam_policy_document.secretsmanager.json
+}
+
+data "aws_iam_policy_document" "secretsmanager" {
+  statement {
+    sid    = "AllowSecretsManagerAccess"
+    effect = "Allow"
+    actions = [
+      "secretsmanager:GetSecretValue",
+    ]
+    resources = [
+      "arn:aws:secretsmanager:${local.region}:${data.aws_caller_identity.current.account_id}:secret:${local.project}-${local.env}-*",
+    ]
+
+    principals {
+      type = "AWS"
+      identifiers = [
+        "*",
+      ]
+    }
+  }
+}
+
+
+# ===============================================================================
+# VPC Endpoint (Amazon S3 Bucket - Gateway Endpoint)
 # ===============================================================================
 resource "aws_vpc_endpoint" "s3_gateway" {
   vpc_id            = aws_vpc.main.id
