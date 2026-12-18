@@ -128,7 +128,7 @@ backend "s3" {
 
 > 注意: `audit/terraform.tf`のバックエンド設定では、Terraformの`data`や`output`を使って`bucket`名を動的に解決できません。`terraform init`コマンド実行時に`-backend-config="bucket=..."`引数を用いて、明示的にS3バケット名を指定してください。
 
-バックエンド設定を動的に扱う例:
+`audit/terraform.tf`での`terraform init`コマンド:
 
 ```bash
 terraform init \
