@@ -159,7 +159,7 @@ resource "aws_cloudwatch_log_subscription_filter" "sns" {
 # ===============================================================================
 resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
   alarm_name          = "${local.project}-${local.env}-cwt-lmd-errors-alarm"
-  alarm_description   = "Alarm when the Lambda function has errors"
+  alarm_description   = "Alarm when Lambda Errors exceeds 1"
   comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 1
   metric_name         = "Errors"
@@ -185,7 +185,7 @@ resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
 
 resource "aws_cloudwatch_metric_alarm" "lambda_throttles" {
   alarm_name          = "${local.project}-${local.env}-cwt-lmd-throttles-alarm"
-  alarm_description   = "Alarm when the Lambda function is throttled"
+  alarm_description   = "Alarm when Lambda Throttles exceeds 1"
   comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 1
   metric_name         = "Throttles"
@@ -211,16 +211,16 @@ resource "aws_cloudwatch_metric_alarm" "lambda_throttles" {
 
 resource "aws_cloudwatch_metric_alarm" "lambda_concurrent_executions" {
   alarm_name          = "${local.project}-${local.env}-cwt-lmd-concurrent-executions-alarm"
-  alarm_description   = "Alarm when the Lambda function concurrent executions exceed 80% of the service quota"
+  alarm_description   = "Alarm when Lambda ConcurrentExecutions exceeds 80% of the quota"
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  evaluation_periods  = 1
+  evaluation_periods  = 2
   metric_name         = "ConcurrentExecutions"
   namespace           = "AWS/Lambda"
   period              = 60
   statistic           = "Maximum"
   threshold           = data.aws_servicequotas_service_quota.lambda_concurrent_executions.value * 0.8
   treat_missing_data  = "notBreaching"
-  datapoints_to_alarm = 1
+  datapoints_to_alarm = 2
 
   alarm_actions = [
     aws_sns_topic.event_notifications_audit.arn,
