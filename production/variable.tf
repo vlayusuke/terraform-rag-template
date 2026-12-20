@@ -31,6 +31,21 @@ variable "maintenance_ips" {
 
 
 # ================================================================================
+# Amazon CloudFront Origin Header Values Settings
+# ================================================================================
+variable "cloudfront_origin_previous_header_values" {
+  type      = list(string)
+  sensitive = true
+  default   = []
+
+  validation {
+    condition     = length(var.cloudfront_origin_previous_header_values) <= 1 && alltrue([for value in var.cloudfront_origin_previous_header_values : can(regex("^[A-Za-z0-9]{32,128}$", value))])
+    error_message = "Specify at most one previous origin header value of 32 to 128 alphanumeric characters."
+  }
+}
+
+
+# ================================================================================
 # Amazon CloudFront Key-Value Store Settings
 # ================================================================================
 variable "basic_auth_username" {

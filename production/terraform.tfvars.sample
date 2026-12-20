@@ -3,7 +3,7 @@ hook_url_app       = ""
 slack_workspace_id = ""
 slack_channel_id   = ""
 
-# Bastion Settings
+# Amazon EC2 Bastion Settings
 aws_key_pub_bastion = ""
 
 # Amazon CloudFront Key-Value Store Settings
