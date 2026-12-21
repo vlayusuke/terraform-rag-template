@@ -23,6 +23,11 @@ resource "aws_cloudfront_distribution" "main" {
     domain_name = aws_api_gateway_domain_name.response_api.regional_domain_name
     origin_id   = aws_api_gateway_rest_api.response_api.name
 
+    custom_header {
+      name  = "X-Origin-Verify"
+      value = random_password.cloudfront_custom_header_value.result
+    }
+
     custom_origin_config {
       http_port                = 80
       https_port               = 443
@@ -139,4 +144,16 @@ resource "aws_cloudfrontkeyvaluestore_key" "basic_auth_password" {
   key_value_store_arn = aws_cloudfront_key_value_store.basic_auth.arn
   key                 = "basic_auth_password"
   value               = var.basic_auth_password
+}
+
+
+# ===============================================================================
+# Amazon CloudFront Custom Header Value Generation
+# ===============================================================================
+resource "random_password" "cloudfront_custom_header_value" {
+  length  = 128
+  lower   = true
+  upper   = true
+  numeric = true
+  special = false
 }
