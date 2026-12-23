@@ -1806,8 +1806,9 @@ locals {
   aws_ec2_ssh_conf = templatefile(
     "files/iam_ssh/aws-ec2-ssh.conf",
     {
-      project    = local.project
-      account-id = data.aws_caller_identity.current.account_id
+      project     = local.project
+      environment = local.env
+      account-id  = data.aws_caller_identity.current.account_id
     }
   )
 
