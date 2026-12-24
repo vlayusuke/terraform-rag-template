@@ -14,6 +14,10 @@ RAGを用いたWebアプリケーションのAWSリソースのうち、セキ�
 
 なお、1つのAWSアカウントに対して、1つの`/audit`ディレクトリ内で実装しているセキュリティ & コンプライアンス系のAWSリソース等を構築することを想定して実装しています。
 
+AWS CloudTrailはマルチリージョンで構成し、AWS Config, Amazon GuardDuty, Amazon Inspector及び検知通知は、大阪リージョン(ap-northeast-3)とバージニアリージョン(us-east-1)にも構築します。複数アカウントを利用する場合は、各アカウントに`/audit`を適用してください。
+
+AWS CloudTrailのS3オブジェクト操作を記録する対象は、`audit/locals.tf`の`cloudtrail_s3_data_event_bucket_arns`で指定します。監査対象となるAWSアカウントに合わせて、S3バケットの`arn`を修正してください。
+
 ### `/production`
 
 RAGを用いたWebアプリケーションの、本番環境を構築するためのAWSリソースを実装しています。
