@@ -49,4 +49,21 @@ locals {
 locals {
   transition_days = 365
   expire_days     = 1827
+
+  cloudtrail_s3_data_event_bucket_arns = toset([
+    "arn:aws:s3:::${local.project}-dev-s3-github-backup-osaka-bucket",
+    "arn:aws:s3:::${local.project}-stg-s3-github-backup-osaka-bucket",
+    "arn:aws:s3:::${local.project}-prd-s3-github-backup-osaka-bucket",
+  ])
+}
+
+
+# ================================================================================
+# Regional AWS Config Log Buckets
+# ================================================================================
+locals {
+  regional_config_bucket_names = {
+    osaka    = "${local.project}-${local.env}-${local.account_id}-cfg-${local.dr_region}-logs"
+    virginia = "${local.project}-${local.env}-${local.account_id}-cfg-${local.global_region}-logs"
+  }
 }
