@@ -2,12 +2,12 @@
 # Amazon CloudWatch Log group for Login root monitoring
 # ===============================================================================
 resource "aws_cloudwatch_log_group" "lambda_root_login_monitoring" {
-  name              = "/aws/lambda/${aws_lambda_function.lambda_root_login_monitoring.function_name}-cwtlog"
+  name              = "/aws/lambda/aud-lmd-root-login-monitoring-cwtlog"
   retention_in_days = local.retention_in_days
   log_group_class   = "STANDARD"
 
   tags = {
-    Name = "/aws/lambda/${aws_lambda_function.lambda_root_login_monitoring.function_name}-cwtlog"
+    Name = "/aws/lambda/aud-lmd-root-login-monitoring-cwtlog"
   }
 }
 
@@ -16,24 +16,17 @@ resource "aws_cloudwatch_log_stream" "lambda_root_login_monitoring" {
   log_group_name = aws_cloudwatch_log_group.lambda_root_login_monitoring.name
 }
 
-resource "aws_cloudwatch_log_subscription_filter" "lambda_root_login_monitoring" {
-  name            = "${local.project}-${local.env}-cwt-lmd-root-login-monitoring-to-lmd"
-  log_group_name  = aws_cloudwatch_log_group.lambda_root_login_monitoring.name
-  filter_pattern  = "{ $.responseElements.ConsoleLogin = \"Success\" && $.userIdentity.type = \"Root\" }"
-  destination_arn = aws_lambda_function.lambda_root_login_monitoring.arn
-}
-
 
 # ===============================================================================
 # Amazon CloudWatch Log group for Lambda errors
 # ===============================================================================
 resource "aws_cloudwatch_log_group" "lambda_error" {
-  name              = "/aws/lambda/${aws_lambda_function.lambda_error.function_name}-cwtlog"
+  name              = "/aws/lambda/aud-lmd-lambda-error-cwtlog"
   retention_in_days = local.retention_in_days
   log_group_class   = "STANDARD"
 
   tags = {
-    Name = "/aws/lambda/${aws_lambda_function.lambda_error.function_name}-cwtlog"
+    Name = "/aws/lambda/aud-lmd-lambda-error-cwtlog"
   }
 }
 
@@ -42,24 +35,17 @@ resource "aws_cloudwatch_log_stream" "lambda_error" {
   log_group_name = aws_cloudwatch_log_group.lambda_error.name
 }
 
-resource "aws_cloudwatch_log_subscription_filter" "lambda_error" {
-  name            = "${local.project}-${local.env}-cwt-lmd-error-to-lmd"
-  log_group_name  = aws_cloudwatch_log_group.lambda_error.name
-  filter_pattern  = ""
-  destination_arn = aws_lambda_function.lambda_error.arn
-}
-
 
 # ===============================================================================
 # Amazon CloudWatch Log group for Security Notice
 # ===============================================================================
 resource "aws_cloudwatch_log_group" "lambda_security_notice" {
-  name              = "/aws/lambda/${aws_lambda_function.lambda_security_notice.function_name}-cwtlog"
+  name              = "/aws/lambda/aud-lmd-security-notice-cwtlog"
   retention_in_days = local.retention_in_days
   log_group_class   = "STANDARD"
 
   tags = {
-    Name = "/aws/lambda/${aws_lambda_function.lambda_security_notice.function_name}-cwtlog"
+    Name = "/aws/lambda/aud-lmd-security-notice-cwtlog"
   }
 }
 
@@ -68,37 +54,23 @@ resource "aws_cloudwatch_log_stream" "lambda_security_notice" {
   log_group_name = aws_cloudwatch_log_group.lambda_security_notice.name
 }
 
-resource "aws_cloudwatch_log_subscription_filter" "lambda_security_notice" {
-  name            = "${local.project}-${local.env}-cwt-lmd-security-notice-to-lmd"
-  log_group_name  = aws_cloudwatch_log_group.lambda_security_notice.name
-  filter_pattern  = ""
-  destination_arn = aws_lambda_function.lambda_security_notice.arn
-}
-
 
 # ===============================================================================
 # Amazon CloudWatch Log group for CloudWatch log error alert (Audit)
 # ===============================================================================
 resource "aws_cloudwatch_log_group" "lambda_log_error_alert_audit" {
-  name              = "/aws/lambda/${aws_lambda_function.lambda_log_error_alert_audit.function_name}-cwtlog"
+  name              = "/aws/lambda/aud-lmd-cwt-log-error-alert-cwtlog"
   retention_in_days = local.retention_in_days
   log_group_class   = "STANDARD"
 
   tags = {
-    Name = "/aws/lambda/${aws_lambda_function.lambda_log_error_alert_audit.function_name}-cwtlog"
+    Name = "/aws/lambda/aud-lmd-cwt-log-error-alert-cwtlog"
   }
 }
 
 resource "aws_cloudwatch_log_stream" "lambda_log_error_alert_audit" {
   name           = "${local.project}-${local.env}-cwt-lmd-${aws_lambda_function.lambda_log_error_alert_audit.function_name}-cwtstream"
   log_group_name = aws_cloudwatch_log_group.lambda_log_error_alert_audit.name
-}
-
-resource "aws_cloudwatch_log_subscription_filter" "lambda_log_error_alert_audit" {
-  name            = "${local.project}-${local.env}-cwt-lmd-log-error-alert-to-lmd"
-  log_group_name  = aws_cloudwatch_log_group.lambda_log_error_alert_audit.name
-  filter_pattern  = ""
-  destination_arn = aws_lambda_function.lambda_log_error_alert_audit.arn
 }
 
 
@@ -125,6 +97,21 @@ resource "aws_cloudwatch_log_subscription_filter" "cloudtrail" {
   log_group_name  = aws_cloudwatch_log_group.cloudtrail.name
   filter_pattern  = ""
   destination_arn = aws_lambda_function.lambda_log_error_alert_audit.arn
+
+  depends_on = [
+    aws_lambda_permission.lambda_cloudwatch_audit,
+  ]
+}
+
+resource "aws_cloudwatch_log_subscription_filter" "lambda_root_login_monitoring" {
+  name            = "${local.project}-${local.env}-cwt-lmd-root-login-monitoring-to-lmd"
+  log_group_name  = aws_cloudwatch_log_group.cloudtrail.name
+  filter_pattern  = "{ $.responseElements.ConsoleLogin = \"Success\" && $.userIdentity.type = \"Root\" }"
+  destination_arn = aws_lambda_function.lambda_root_login_monitoring.arn
+
+  depends_on = [
+    aws_lambda_permission.lambda_root_login_monitoring,
+  ]
 }
 
 
@@ -151,6 +138,10 @@ resource "aws_cloudwatch_log_subscription_filter" "sns" {
   log_group_name  = aws_cloudwatch_log_group.sns.name
   filter_pattern  = ""
   destination_arn = aws_lambda_function.lambda_log_error_alert_audit.arn
+
+  depends_on = [
+    aws_lambda_permission.lambda_sns_audit,
+  ]
 }
 
 
