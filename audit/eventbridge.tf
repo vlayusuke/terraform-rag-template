@@ -156,3 +156,313 @@ resource "aws_cloudwatch_event_target" "cloudtrail" {
   target_id = aws_sns_topic.event_notifications_audit.name
   arn       = aws_sns_topic.event_notifications_audit.arn
 }
+
+
+# ===============================================================================
+# Amazon EventBridge (Amazon GuardDuty findings)
+# ===============================================================================
+resource "aws_cloudwatch_event_rule" "guardduty_findings" {
+  name           = "${local.project}-${local.env}-ebd-gdt-findings"
+  description    = "EventBridge rule to capture Amazon GuardDuty findings"
+  event_bus_name = "default"
+  state          = "ENABLED"
+
+  event_pattern = jsonencode({
+    "source" : [
+      "aws.guardduty"
+    ],
+    "detail-type" : [
+      "GuardDuty Finding"
+    ]
+  })
+
+  tags = {
+    Name = "${local.project}-${local.env}-ebd-gdt-findings"
+  }
+}
+
+resource "aws_cloudwatch_event_target" "guardduty_findings" {
+  rule      = aws_cloudwatch_event_rule.guardduty_findings.name
+  target_id = aws_sns_topic.event_notifications_audit.name
+  arn       = aws_sns_topic.event_notifications_audit.arn
+}
+
+
+# ===============================================================================
+# Amazon EventBridge (Amazon Inspector findings)
+# ===============================================================================
+resource "aws_cloudwatch_event_rule" "inspector_findings" {
+  name           = "${local.project}-${local.env}-ebd-inspector-findings"
+  description    = "EventBridge rule to capture Amazon Inspector findings"
+  event_bus_name = "default"
+  state          = "ENABLED"
+
+  event_pattern = jsonencode({
+    "source" : [
+      "aws.inspector2"
+    ],
+    "detail-type" : [
+      "Inspector2 Finding"
+    ]
+  })
+
+  tags = {
+    Name = "${local.project}-${local.env}-ebd-inspector-findings"
+  }
+}
+
+resource "aws_cloudwatch_event_target" "inspector_findings" {
+  rule      = aws_cloudwatch_event_rule.inspector_findings.name
+  target_id = aws_sns_topic.event_notifications_audit.name
+  arn       = aws_sns_topic.event_notifications_audit.arn
+}
+
+
+# ===============================================================================
+# Amazon EventBridge (AWS Config non-compliance events - ap-northeast-3)
+# ===============================================================================
+resource "aws_cloudwatch_event_rule" "config_non_compliance_osaka" {
+  provider       = aws.osaka
+  name           = "${local.project}-${local.env}-ebd-cfg-non-compliance-${local.dr_region}"
+  description    = "EventBridge rule to capture AWS Config non-compliance events"
+  event_bus_name = "default"
+  state          = "ENABLED"
+
+  event_pattern = jsonencode({
+    source = [
+      "aws.config"
+    ],
+    "detail-type" = [
+      "Config Rules Compliance Change"
+    ],
+    "detail" = {
+      "complianceType" = [
+        "NON_COMPLIANT"
+      ]
+    }
+  })
+
+  tags = {
+    Name = "${local.project}-${local.env}-ebd-cfg-non-compliance-${local.dr_region}"
+  }
+}
+
+
+# ===============================================================================
+# Amazon EventBridge (Amazon GuardDuty findings - ap-northeast-3)
+# ===============================================================================
+resource "aws_cloudwatch_event_rule" "guardduty_findings_osaka" {
+  provider       = aws.osaka
+  name           = "${local.project}-${local.env}-ebd-gdt-findings-${local.dr_region}"
+  description    = "EventBridge rule to capture Amazon GuardDuty findings"
+  event_bus_name = "default"
+  state          = "ENABLED"
+
+  event_pattern = jsonencode({
+    source = [
+      "aws.guardduty"
+    ],
+    "detail-type" = [
+      "GuardDuty Finding"
+    ]
+  })
+
+  tags = {
+    Name = "${local.project}-${local.env}-ebd-gdt-findings-${local.dr_region}"
+  }
+}
+
+
+# ===============================================================================
+# Amazon EventBridge (Amazon Inspector findings - ap-northeast-3)
+# ===============================================================================
+resource "aws_cloudwatch_event_rule" "inspector_findings_osaka" {
+  provider       = aws.osaka
+  name           = "${local.project}-${local.env}-ebd-inspector-findings-${local.dr_region}"
+  description    = "EventBridge rule to capture Amazon Inspector findings"
+  event_bus_name = "default"
+  state          = "ENABLED"
+
+  event_pattern = jsonencode({
+    source = [
+      "aws.inspector2"
+    ],
+    "detail-type" = [
+      "Inspector2 Finding"
+    ]
+  })
+
+  tags = {
+    Name = "${local.project}-${local.env}-ebd-inspector-findings-${local.dr_region}"
+  }
+}
+
+
+# ===============================================================================
+# Amazon EventBridge target for AWS Config non-compliance events (ap-northeast-3)
+# ===============================================================================
+resource "aws_cloudwatch_event_target" "config_non_compliance_osaka" {
+  provider  = aws.osaka
+  rule      = aws_cloudwatch_event_rule.config_non_compliance_osaka.name
+  target_id = aws_sns_topic.notifications_osaka.name
+  arn       = aws_sns_topic.notifications_osaka.arn
+
+  depends_on = [
+    aws_sns_topic_policy.notifications_osaka,
+  ]
+}
+
+
+# ===============================================================================
+# Amazon EventBridge target for Amazon GuardDuty findings (ap-northeast-3)
+# ===============================================================================
+resource "aws_cloudwatch_event_target" "guardduty_findings_osaka" {
+  provider  = aws.osaka
+  rule      = aws_cloudwatch_event_rule.guardduty_findings_osaka.name
+  target_id = aws_sns_topic.notifications_osaka.name
+  arn       = aws_sns_topic.notifications_osaka.arn
+
+  depends_on = [
+    aws_sns_topic_policy.notifications_osaka,
+  ]
+}
+
+
+# ===============================================================================
+# Amazon EventBridge target for Amazon Inspector findings (ap-northeast-3)
+# ===============================================================================
+resource "aws_cloudwatch_event_target" "inspector_findings_osaka" {
+  provider  = aws.osaka
+  rule      = aws_cloudwatch_event_rule.inspector_findings_osaka.name
+  target_id = aws_sns_topic.notifications_osaka.name
+  arn       = aws_sns_topic.notifications_osaka.arn
+
+  depends_on = [
+    aws_sns_topic_policy.notifications_osaka,
+  ]
+}
+
+
+# ===============================================================================
+# Amazon EventBridge (AWS Config non-compliance events - us-east-1)
+# ===============================================================================
+resource "aws_cloudwatch_event_rule" "config_non_compliance_virginia" {
+  provider       = aws.virginia
+  name           = "${local.project}-${local.env}-ebd-cfg-non-compliance-${local.global_region}"
+  description    = "EventBridge rule to capture AWS Config non-compliance events"
+  event_bus_name = "default"
+  state          = "ENABLED"
+
+  event_pattern = jsonencode({
+    source = [
+      "aws.config"
+    ],
+    "detail-type" = [
+      "Config Rules Compliance Change"
+    ],
+    "detail" = {
+      "complianceType" = [
+        "NON_COMPLIANT"
+      ]
+    }
+  })
+
+  tags = {
+    Name = "${local.project}-${local.env}-ebd-cfg-non-compliance-${local.global_region}"
+  }
+}
+
+
+# ===============================================================================
+# Amazon EventBridge (Amazon GuardDuty findings - us-east-1)
+# ===============================================================================
+resource "aws_cloudwatch_event_rule" "guardduty_findings_virginia" {
+  provider       = aws.virginia
+  name           = "${local.project}-${local.env}-ebd-gdt-findings-${local.global_region}"
+  description    = "EventBridge rule to capture Amazon GuardDuty findings"
+  event_bus_name = "default"
+  state          = "ENABLED"
+
+  event_pattern = jsonencode({
+    source = [
+      "aws.guardduty"
+    ],
+    "detail-type" = [
+      "GuardDuty Finding"
+    ]
+  })
+
+  tags = {
+    Name = "${local.project}-${local.env}-ebd-gdt-findings-${local.global_region}"
+  }
+}
+
+
+# ===============================================================================
+# Amazon EventBridge (Amazon Inspector findings - us-east-1)
+# ===============================================================================
+resource "aws_cloudwatch_event_rule" "inspector_findings_virginia" {
+  provider       = aws.virginia
+  name           = "${local.project}-${local.env}-ebd-inspector-findings-${local.global_region}"
+  description    = "EventBridge rule to capture Amazon Inspector findings"
+  event_bus_name = "default"
+  state          = "ENABLED"
+
+  event_pattern = jsonencode({
+    source = [
+      "aws.inspector2"
+    ],
+    "detail-type" = [
+      "Inspector2 Finding"
+    ]
+  })
+
+  tags = {
+    Name = "${local.project}-${local.env}-ebd-inspector-findings-${local.global_region}"
+  }
+}
+
+
+# ===============================================================================
+# Amazon EventBridge target for AWS Config non-compliance events (us-east-1)
+# ===============================================================================
+resource "aws_cloudwatch_event_target" "config_non_compliance_virginia" {
+  provider  = aws.virginia
+  rule      = aws_cloudwatch_event_rule.config_non_compliance_virginia.name
+  target_id = aws_sns_topic.notifications_virginia.name
+  arn       = aws_sns_topic.notifications_virginia.arn
+
+  depends_on = [
+    aws_sns_topic_policy.notifications_virginia,
+  ]
+}
+
+
+# ===============================================================================
+# Amazon EventBridge target for Amazon GuardDuty findings (us-east-1)
+# ===============================================================================
+resource "aws_cloudwatch_event_target" "guardduty_findings_virginia" {
+  provider  = aws.virginia
+  rule      = aws_cloudwatch_event_rule.guardduty_findings_virginia.name
+  target_id = aws_sns_topic.notifications_virginia.name
+  arn       = aws_sns_topic.notifications_virginia.arn
+
+  depends_on = [
+    aws_sns_topic_policy.notifications_virginia,
+  ]
+}
+
+
+# ===============================================================================
+# Amazon EventBridge target for Amazon Inspector findings (us-east-1)
+# ===============================================================================
+resource "aws_cloudwatch_event_target" "inspector_findings_virginia" {
+  provider  = aws.virginia
+  rule      = aws_cloudwatch_event_rule.inspector_findings_virginia.name
+  target_id = aws_sns_topic.notifications_virginia.name
+  arn       = aws_sns_topic.notifications_virginia.arn
+
+  depends_on = [
+    aws_sns_topic_policy.notifications_virginia,
+  ]
+}
