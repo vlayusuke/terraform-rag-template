@@ -65,7 +65,7 @@ Pythonのバージョンは、macOS上で[Homebrew](https://brew.sh/)を用い�
 | develop     |     436  | N/A              |
 | staging     |     436  | N/A              |
 | production  |     436  | N/A              |
-| audit       |     137  | Each AWS account |
+| audit       |     191  | Each AWS account |
 
 ## 環境構築をする際の注意事項
 
@@ -80,7 +80,7 @@ Pythonのバージョンは、macOS上で[Homebrew](https://brew.sh/)を用い�
 ### Terraformコマンドを実行する際の注意点
 
 - Terraformコマンドを実行する前に、各ディレクトリの`terraform.tfvars.sample`に記載されている内容に従って、`terraform.tfvars`を実装してください。このテンプレートでは、サンプルとして、GitHubリモートリポジトリ上での管理対象としない代表的な値のみを実装しています。利用方法に応じて適宜修正をしてください。
-- `base_locals.tf`の`# project info`に設定している、`project`、`author`、`email`の値を修正してください。
+- `base_locals.tf`の`# project info`セクションに設定している、`project`, `author`, `email`の値を修正してください。
 
 ## 環境構築準備手順
 
@@ -152,7 +152,7 @@ Terraformや各種Providerのバージョンのアップデートを行なうた
 terraform providers lock \
   -platform=windows_amd64 \
   -platform=darwin_amd64 \
-  -platform=linux_amd64  \
+  -platform=linux_amd64 \
   -platform=darwin_arm64 \
   -platform=linux_arm64
 ```
