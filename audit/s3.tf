@@ -40,7 +40,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "cloudtrail_logs" 
 
   rule {
     blocked_encryption_types = [
-      "SSE-C"
+      "SSE-C",
     ]
 
     apply_server_side_encryption_by_default {
@@ -84,11 +84,9 @@ resource "aws_s3_bucket_versioning" "cloudtrail_logs" {
 }
 
 resource "aws_s3_bucket_logging" "cloudtrail_logs" {
-  bucket = aws_s3_bucket.cloudtrail_logs.id
-
+  bucket        = aws_s3_bucket.cloudtrail_logs.id
   target_bucket = aws_s3_bucket.s3_logs.id
   target_prefix = "cloudtrail-logs/"
-
 }
 
 resource "aws_s3_bucket_policy" "cloudtrail_logs" {
@@ -101,8 +99,8 @@ data "aws_iam_policy_document" "cloudtrail_logs" {
     sid    = "AWSCloudTrailAclCheck"
     effect = "Allow"
     actions = [
-      "s3:GetBucketAcl",
       "s3:ListBucket",
+      "s3:GetBucketAcl",
       "s3:GetBucketLocation",
     ]
     resources = [
@@ -118,7 +116,26 @@ data "aws_iam_policy_document" "cloudtrail_logs" {
   }
 
   statement {
-    sid    = "AWSCloudTrailWrite"
+    sid    = "AWSCloudTrailObjectDelivery"
+    effect = "Allow"
+    actions = [
+      "s3:PutObject",
+    ]
+    resources = [
+      aws_s3_bucket.cloudtrail_logs.arn,
+      "${aws_s3_bucket.cloudtrail_logs.arn}/*",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "cloudtrail.amazonaws.com",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "AWSCloudTrailLogsWrite"
     effect = "Allow"
     actions = [
       "s3:PutObject",
@@ -215,7 +232,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "config_logs" {
 
   rule {
     blocked_encryption_types = [
-      "SSE-C"
+      "SSE-C",
     ]
 
     apply_server_side_encryption_by_default {
@@ -272,6 +289,72 @@ resource "aws_s3_bucket_policy" "config_logs" {
 
 data "aws_iam_policy_document" "config_logs" {
   statement {
+    sid    = "AWSConfigBucketAclCheck"
+    effect = "Allow"
+    actions = [
+      "s3:ListBucket",
+      "s3:GetBucketAcl",
+      "s3:GetBucketLocation",
+    ]
+    resources = [
+      aws_s3_bucket.config_logs.arn,
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "config.amazonaws.com",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "AWSConfigObjectDelivery"
+    effect = "Allow"
+    actions = [
+      "s3:PutObject",
+    ]
+    resources = [
+      aws_s3_bucket.config_logs.arn,
+      "${aws_s3_bucket.config_logs.arn}/*",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "config.amazonaws.com",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "AWSConfigLogsWrite"
+    effect = "Allow"
+    actions = [
+      "s3:PutObject",
+      "s3:PutObjectAcl"
+    ]
+    resources = [
+      "${aws_s3_bucket.config_logs.arn}/AWSLogs/${data.aws_caller_identity.current.account_id}/*",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "config.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "s3:x-amz-acl"
+      values = [
+        "bucket-owner-full-control",
+      ]
+    }
+  }
+
+  statement {
     sid    = "EnforceSSL"
     effect = "Deny"
     actions = [
@@ -294,60 +377,6 @@ data "aws_iam_policy_document" "config_logs" {
       variable = "aws:SecureTransport"
       values = [
         "false",
-      ]
-    }
-  }
-
-  statement {
-    sid    = "AWSConfigBucketPermissionsCheck"
-    effect = "Allow"
-    actions = [
-      "s3:GetBucketAcl",
-    ]
-    resources = [
-      aws_s3_bucket.config_logs.arn,
-    ]
-
-    principals {
-      type = "Service"
-      identifiers = [
-        "config.amazonaws.com",
-      ]
-    }
-  }
-
-  statement {
-    sid    = "AWSConfigBucketExistenceCheck"
-    effect = "Allow"
-    actions = [
-      "s3:ListBucket",
-    ]
-    resources = [
-      aws_s3_bucket.config_logs.arn,
-    ]
-
-    principals {
-      type = "Service"
-      identifiers = [
-        "config.amazonaws.com",
-      ]
-    }
-  }
-
-  statement {
-    sid    = "AWSConfigBucketDelivery"
-    effect = "Allow"
-    actions = [
-      "s3:PutObject",
-    ]
-    resources = [
-      "${aws_s3_bucket.config_logs.arn}/*",
-    ]
-
-    principals {
-      type = "Service"
-      identifiers = [
-        "config.amazonaws.com",
       ]
     }
   }
@@ -396,7 +425,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "guardduty_logs" {
 
   rule {
     blocked_encryption_types = [
-      "SSE-C"
+      "SSE-C",
     ]
 
     apply_server_side_encryption_by_default {
@@ -453,6 +482,72 @@ resource "aws_s3_bucket_policy" "guardduty_logs" {
 
 data "aws_iam_policy_document" "guardduty_logs" {
   statement {
+    sid    = "AmazonGuardDutyBucketAclsCheck"
+    effect = "Allow"
+    actions = [
+      "s3:ListBucket",
+      "s3:GetBucketAcl",
+      "s3:GetBucketLocation",
+    ]
+    resources = [
+      aws_s3_bucket.guardduty_logs.arn,
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "guardduty.amazonaws.com",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "AmazonGuardDutyObjectDelivery"
+    effect = "Allow"
+    actions = [
+      "s3:PutObject",
+    ]
+    resources = [
+      aws_s3_bucket.guardduty_logs.arn,
+      "${aws_s3_bucket.guardduty_logs.arn}/*",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "guardduty.amazonaws.com",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "AmazonGuardDutyLogsWrite"
+    effect = "Allow"
+    actions = [
+      "s3:PutObject",
+      "s3:PutObjectAcl",
+    ]
+    resources = [
+      "${aws_s3_bucket.guardduty_logs.arn}/AWSLogs/${data.aws_caller_identity.current.account_id}/*",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "guardduty.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "s3:x-amz-acl"
+      values = [
+        "bucket-owner-full-control",
+      ]
+    }
+  }
+
+  statement {
     sid    = "EnforceSSL"
     effect = "Deny"
     actions = [
@@ -475,62 +570,6 @@ data "aws_iam_policy_document" "guardduty_logs" {
       variable = "aws:SecureTransport"
       values = [
         "false",
-      ]
-    }
-  }
-
-  statement {
-    sid    = "GuardDutyBucketPermissionsCheck"
-    effect = "Allow"
-    actions = [
-      "s3:GetBucketAcl",
-      "s3:GetBucketLocation",
-    ]
-    resources = [
-      aws_s3_bucket.guardduty_logs.arn,
-    ]
-
-    principals {
-      type = "Service"
-      identifiers = [
-        "guardduty.amazonaws.com",
-      ]
-    }
-  }
-
-  statement {
-    sid    = "GuardDutyBucketExistenceCheck"
-    effect = "Allow"
-    actions = [
-      "s3:ListBucket",
-    ]
-    resources = [
-      aws_s3_bucket.guardduty_logs.arn,
-    ]
-
-    principals {
-      type = "Service"
-      identifiers = [
-        "guardduty.amazonaws.com",
-      ]
-    }
-  }
-
-  statement {
-    sid    = "GuardDutyBucketDelivery"
-    effect = "Allow"
-    actions = [
-      "s3:PutObject",
-      "s3:PutObjectAcl",
-    ]
-    resources = [
-      "${aws_s3_bucket.guardduty_logs.arn}/*",
-    ]
-
-    principals {
-      type = "Service"
-      identifiers = [
-        "guardduty.amazonaws.com",
       ]
     }
   }
@@ -580,7 +619,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "secure_info" {
 
   rule {
     blocked_encryption_types = [
-      "SSE-C"
+      "SSE-C",
     ]
 
     apply_server_side_encryption_by_default {
@@ -602,7 +641,6 @@ resource "aws_s3_bucket_logging" "secure_info" {
   bucket        = aws_s3_bucket.secure_info.id
   target_bucket = aws_s3_bucket.s3_logs.id
   target_prefix = "secure-info/"
-
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "secure_info" {
@@ -717,7 +755,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "s3_logs" {
 
   rule {
     blocked_encryption_types = [
-      "SSE-C"
+      "SSE-C",
     ]
 
     apply_server_side_encryption_by_default {
@@ -785,6 +823,464 @@ data "aws_iam_policy_document" "s3_logs" {
     resources = [
       aws_s3_bucket.s3_logs.arn,
       "${aws_s3_bucket.s3_logs.arn}/*",
+    ]
+
+    principals {
+      type = "AWS"
+      identifiers = [
+        "*",
+      ]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values = [
+        "false",
+      ]
+    }
+  }
+}
+
+
+# ===============================================================================
+# Amazon S3 Bucket for AWS Config (ap-northeast-3)
+# ===============================================================================
+resource "aws_s3_bucket" "config_logs_osaka" {
+  provider = aws.osaka
+  bucket   = local.regional_config_bucket_names.osaka
+
+  tags = {
+    Name = local.regional_config_bucket_names.osaka
+  }
+}
+
+resource "aws_s3_bucket_ownership_controls" "config_logs_osaka" {
+  provider = aws.osaka
+  bucket   = aws_s3_bucket.config_logs_osaka.id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "config_logs_osaka" {
+  provider = aws.osaka
+  bucket   = aws_s3_bucket.config_logs_osaka.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "config_logs_osaka" {
+  provider = aws.osaka
+  bucket   = aws_s3_bucket.config_logs_osaka.bucket
+
+  rule {
+    blocked_encryption_types = [
+      "SSE-C",
+    ]
+
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_versioning" "config_logs_osaka" {
+  provider = aws.osaka
+  bucket   = aws_s3_bucket.config_logs_osaka.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "config_logs_osaka" {
+  provider = aws.osaka
+  bucket   = aws_s3_bucket.config_logs_osaka.id
+
+  rule {
+    id     = "expire-config-history"
+    status = "Enabled"
+
+    expiration {
+      days = local.expire_days
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = local.expire_days
+    }
+  }
+
+  depends_on = [
+    aws_s3_bucket_versioning.config_logs_osaka,
+  ]
+}
+
+resource "aws_s3_bucket_policy" "config_logs_osaka" {
+  provider = aws.osaka
+  bucket   = aws_s3_bucket.config_logs_osaka.id
+  policy   = data.aws_iam_policy_document.config_logs_osaka.json
+}
+
+data "aws_iam_policy_document" "config_logs_osaka" {
+  provider = aws.osaka
+
+  statement {
+    sid    = "AWSConfigBucketPermissionsCheck"
+    effect = "Allow"
+    actions = [
+      "s3:ListBucket",
+      "s3:GetBucketAcl",
+      "s3:GetBucketLocation",
+    ]
+    resources = [
+      aws_s3_bucket.config_logs_osaka.arn,
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "config.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceAccount"
+      values = [
+        data.aws_caller_identity.current.account_id,
+      ]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "AWS:SourceArn"
+      values = [
+        "arn:aws:config:${local.dr_region}:${data.aws_caller_identity.current.account_id}:*",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "AWSConfigObjectDelivery"
+    effect = "Allow"
+    actions = [
+      "s3:PutObject",
+    ]
+    resources = [
+      aws_s3_bucket.config_logs_osaka.arn,
+      "${aws_s3_bucket.config_logs_osaka.arn}/*",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "config.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceAccount"
+      values = [
+        data.aws_caller_identity.current.account_id,
+      ]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "AWS:SourceArn"
+      values = [
+        "arn:aws:config:${local.dr_region}:${data.aws_caller_identity.current.account_id}:*",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "AWSConfigLogsWrite"
+    effect = "Allow"
+    actions = [
+      "s3:PutObject",
+      "s3:PutObjectAcl",
+    ]
+    resources = [
+      "${aws_s3_bucket.config_logs_osaka.arn}/AWSLogs/${data.aws_caller_identity.current.account_id}/Config/*",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "config.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceAccount"
+      values = [
+        data.aws_caller_identity.current.account_id,
+      ]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "AWS:SourceArn"
+      values = [
+        "arn:aws:config:${local.dr_region}:${data.aws_caller_identity.current.account_id}:*",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "s3:x-amz-acl"
+      values = [
+        "bucket-owner-full-control",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "EnforceSSL"
+    effect = "Deny"
+    actions = [
+      "s3:*",
+    ]
+    resources = [
+      aws_s3_bucket.config_logs_osaka.arn,
+      "${aws_s3_bucket.config_logs_osaka.arn}/*",
+    ]
+
+    principals {
+      type = "AWS"
+      identifiers = [
+        "*",
+      ]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values = [
+        "false",
+      ]
+    }
+  }
+}
+
+
+# ===============================================================================
+# Amazon S3 Bucket for AWS Config (us-east-1)
+# ===============================================================================
+resource "aws_s3_bucket" "config_logs_virginia" {
+  provider = aws.virginia
+  bucket   = local.regional_config_bucket_names.virginia
+
+  tags = {
+    Name = local.regional_config_bucket_names.virginia
+  }
+}
+
+resource "aws_s3_bucket_ownership_controls" "config_logs_virginia" {
+  provider = aws.virginia
+  bucket   = aws_s3_bucket.config_logs_virginia.id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "config_logs_virginia" {
+  provider = aws.virginia
+  bucket   = aws_s3_bucket.config_logs_virginia.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "config_logs_virginia" {
+  provider = aws.virginia
+  bucket   = aws_s3_bucket.config_logs_virginia.bucket
+
+  rule {
+    blocked_encryption_types = [
+      "SSE-C",
+    ]
+
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_versioning" "config_logs_virginia" {
+  provider = aws.virginia
+  bucket   = aws_s3_bucket.config_logs_virginia.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "config_logs_virginia" {
+  provider = aws.virginia
+  bucket   = aws_s3_bucket.config_logs_virginia.id
+
+  rule {
+    id     = "expire-config-history"
+    status = "Enabled"
+
+    expiration {
+      days = local.expire_days
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = local.expire_days
+    }
+  }
+
+  depends_on = [
+    aws_s3_bucket_versioning.config_logs_virginia,
+  ]
+}
+
+resource "aws_s3_bucket_policy" "config_logs_virginia" {
+  provider = aws.virginia
+  bucket   = aws_s3_bucket.config_logs_virginia.id
+  policy   = data.aws_iam_policy_document.config_logs_virginia.json
+}
+
+data "aws_iam_policy_document" "config_logs_virginia" {
+  provider = aws.virginia
+
+  statement {
+    sid    = "AWSConfigBucketAclsCheck"
+    effect = "Allow"
+    actions = [
+      "s3:ListBucket",
+      "s3:GetBucketAcl",
+      "s3:GetBucketLocation",
+    ]
+    resources = [
+      aws_s3_bucket.config_logs_virginia.arn,
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "config.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceAccount"
+      values = [
+        data.aws_caller_identity.current.account_id,
+      ]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "AWS:SourceArn"
+      values = [
+        "arn:aws:config:${local.global_region}:${data.aws_caller_identity.current.account_id}:*",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "AWSConfigObjectDelivery"
+    effect = "Allow"
+    actions = [
+      "s3:PutObject",
+    ]
+    resources = [
+      aws_s3_bucket.config_logs_virginia.arn,
+      "${aws_s3_bucket.config_logs_virginia.arn}/*",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "config.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceAccount"
+      values = [
+        data.aws_caller_identity.current.account_id,
+      ]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "AWS:SourceArn"
+      values = [
+        "arn:aws:config:${local.global_region}:${data.aws_caller_identity.current.account_id}:*",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "AWSConfigLogsWrite"
+    effect = "Allow"
+    actions = [
+      "s3:PutObject",
+      "s3:PutObjectAcl",
+    ]
+    resources = [
+      "${aws_s3_bucket.config_logs_virginia.arn}/AWSLogs/${data.aws_caller_identity.current.account_id}/Config/*",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "config.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceAccount"
+      values = [
+        data.aws_caller_identity.current.account_id,
+      ]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "AWS:SourceArn"
+      values = [
+        "arn:aws:config:${local.global_region}:${data.aws_caller_identity.current.account_id}:*",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "s3:x-amz-acl"
+      values = [
+        "bucket-owner-full-control",
+      ]
+    }
+  }
+
+  statement {
+    sid    = "EnforceSSL"
+    effect = "Deny"
+    actions = [
+      "s3:*",
+    ]
+    resources = [
+      aws_s3_bucket.config_logs_virginia.arn,
+      "${aws_s3_bucket.config_logs_virginia.arn}/*",
     ]
 
     principals {
