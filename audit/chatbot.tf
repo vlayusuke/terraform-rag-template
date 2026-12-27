@@ -45,3 +45,65 @@ resource "aws_chatbot_slack_channel_configuration" "chatbot_audit_notifications_
 #     Name = "${local.project}-${local.env}-chatbot-notifications-for-teams"
 #   }
 # }
+
+
+# ===============================================================================
+# AWS Chatbot (Amazon Q Developer - ap-northeast-3)
+# ===============================================================================
+resource "aws_chatbot_slack_channel_configuration" "audit_notifications_osaka" {
+  provider                    = aws.osaka
+  configuration_name          = "${local.project}-${local.env}-chatbot-notifications-for-slack-${local.dr_region}"
+  iam_role_arn                = aws_iam_role.chatbot_audit.arn
+  slack_channel_id            = var.audit_slack_channel_id
+  slack_team_id               = var.audit_slack_workspace_id
+  logging_level               = "INFO"
+  user_authorization_required = false
+
+  guardrail_policy_arns = [
+    aws_iam_policy.chatbot_audit_guardrail.arn,
+  ]
+
+  sns_topic_arns = [
+    aws_sns_topic.notifications_osaka.arn,
+  ]
+
+  depends_on = [
+    aws_sns_topic_policy.notifications_osaka,
+    aws_iam_role_policy_attachment.chatbot_audit,
+  ]
+
+  tags = {
+    Name = "${local.project}-${local.env}-chatbot-notifications-for-slack-${local.dr_region}"
+  }
+}
+
+
+# ===============================================================================
+# AWS Chatbot (Amazon Q Developer - us-east-1)
+# ===============================================================================
+resource "aws_chatbot_slack_channel_configuration" "audit_notifications_virginia" {
+  provider                    = aws.virginia
+  configuration_name          = "${local.project}-${local.env}-chatbot-notifications-for-slack-${local.global_region}"
+  iam_role_arn                = aws_iam_role.chatbot_audit.arn
+  slack_channel_id            = var.audit_slack_channel_id
+  slack_team_id               = var.audit_slack_workspace_id
+  logging_level               = "INFO"
+  user_authorization_required = false
+
+  guardrail_policy_arns = [
+    aws_iam_policy.chatbot_audit_guardrail.arn,
+  ]
+
+  sns_topic_arns = [
+    aws_sns_topic.notifications_virginia.arn,
+  ]
+
+  depends_on = [
+    aws_sns_topic_policy.notifications_virginia,
+    aws_iam_role_policy_attachment.chatbot_audit,
+  ]
+
+  tags = {
+    Name = "${local.project}-${local.env}-chatbot-notifications-for-slack-${local.global_region}"
+  }
+}
