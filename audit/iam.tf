@@ -479,6 +479,10 @@ data "aws_iam_policy_document" "config" {
     resources = [
       aws_s3_bucket.config_logs.arn,
       "${aws_s3_bucket.config_logs.arn}/*",
+      "arn:aws:s3:::${local.regional_config_bucket_names.osaka}",
+      "arn:aws:s3:::${local.regional_config_bucket_names.osaka}/*",
+      "arn:aws:s3:::${local.regional_config_bucket_names.virginia}",
+      "arn:aws:s3:::${local.regional_config_bucket_names.virginia}/*",
     ]
   }
 
