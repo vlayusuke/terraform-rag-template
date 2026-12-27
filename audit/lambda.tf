@@ -3,7 +3,7 @@
 # ===============================================================================
 resource "aws_lambda_function" "lambda_log_error_alert_audit" {
   function_name    = "aud-lmd-cwt-log-error-alert"
-  description      = "Lambda function for CloudWatch Logs error alert for audit"
+  description      = "AWS Lambda function for CloudWatch log error alert at audit environment"
   role             = aws_iam_role.lambda_cloudwatch_audit.arn
   handler          = "lambda_function.lambda_handler"
   filename         = data.archive_file.lambda_log_error_alert_audit.output_path
@@ -16,6 +16,11 @@ resource "aws_lambda_function" "lambda_log_error_alert_audit" {
   architectures = [
     "arm64",
   ]
+
+  logging_config {
+    log_format = "Text"
+    log_group  = aws_cloudwatch_log_group.lambda_log_error_alert_audit.name
+  }
 
   environment {
     variables = {
@@ -42,15 +47,23 @@ resource "aws_lambda_function" "lambda_log_error_alert_audit" {
 data "archive_file" "lambda_log_error_alert_audit" {
   type        = "zip"
   source_dir  = "${path.cwd}/files/lambda/log-error-alert-audit"
-  output_path = "${path.module}/artifacts/aud-lmd-log-error-alert-audit.zip"
+  output_path = "${path.module}/artifacts/log-error-alert-audit.zip"
 }
 
-resource "aws_lambda_permission" "lambda_log_error_alert_audit" {
-  statement_id  = "AllowExecutionFromCloudWatch"
+resource "aws_lambda_permission" "lambda_cloudwatch_audit" {
+  statement_id  = "AllowExecutionFromCloudTrailLogs"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.lambda_log_error_alert_audit.function_name
   principal     = "logs.${local.region}.amazonaws.com"
-  source_arn    = "arn:aws:logs:${local.region}:${data.aws_caller_identity.current.account_id}:log-group:*:*"
+  source_arn    = "${aws_cloudwatch_log_group.cloudtrail.arn}:*"
+}
+
+resource "aws_lambda_permission" "lambda_sns_audit" {
+  statement_id  = "AllowExecutionFromSNSLogs"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.lambda_log_error_alert_audit.function_name
+  principal     = "logs.${local.region}.amazonaws.com"
+  source_arn    = "${aws_cloudwatch_log_group.sns.arn}:*"
 }
 
 
@@ -59,7 +72,7 @@ resource "aws_lambda_permission" "lambda_log_error_alert_audit" {
 # ===============================================================================
 resource "aws_lambda_function" "lambda_root_login_monitoring" {
   function_name    = "aud-lmd-root-login-monitoring"
-  description      = "Lambda function for monitoring root login attempts for audit"
+  description      = "AWS Lambda function for Root Login Monitoring at audit environment"
   role             = aws_iam_role.lambda_root_login_monitoring.arn
   handler          = "lambda_function.lambda_handler"
   filename         = data.archive_file.lambda_root_login_monitoring.output_path
@@ -72,6 +85,11 @@ resource "aws_lambda_function" "lambda_root_login_monitoring" {
   architectures = [
     "arm64",
   ]
+
+  logging_config {
+    log_format = "Text"
+    log_group  = aws_cloudwatch_log_group.lambda_root_login_monitoring.name
+  }
 
   environment {
     variables = {
@@ -99,15 +117,15 @@ resource "aws_lambda_function" "lambda_root_login_monitoring" {
 data "archive_file" "lambda_root_login_monitoring" {
   type        = "zip"
   source_dir  = "${path.cwd}/files/lambda/root-login-monitoring"
-  output_path = "${path.module}/artifacts/aud-lmd-root-login-monitoring.zip"
+  output_path = "${path.module}/artifacts/aud-lmd-lambda-root-login-monitoring.zip"
 }
 
 resource "aws_lambda_permission" "lambda_root_login_monitoring" {
-  statement_id  = "AllowExecutionFromCloudWatch"
+  statement_id  = "AllowExecutionFromCloudTrailLogs"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.lambda_root_login_monitoring.function_name
   principal     = "logs.${local.region}.amazonaws.com"
-  source_arn    = "arn:aws:logs:${local.region}:${data.aws_caller_identity.current.account_id}:log-group:*:*"
+  source_arn    = "${aws_cloudwatch_log_group.cloudtrail.arn}:*"
 }
 
 
@@ -116,7 +134,7 @@ resource "aws_lambda_permission" "lambda_root_login_monitoring" {
 # ===============================================================================
 resource "aws_lambda_function" "lambda_error" {
   function_name    = "aud-lmd-lambda-error"
-  description      = "Lambda function for monitoring Lambda errors for audit"
+  description      = "AWS Lambda function for Lambda Error at audit environment"
   role             = aws_iam_role.lambda_error.arn
   handler          = "lambda_function.lambda_handler"
   filename         = data.archive_file.lambda_error.output_path
@@ -129,6 +147,11 @@ resource "aws_lambda_function" "lambda_error" {
   architectures = [
     "arm64",
   ]
+
+  logging_config {
+    log_format = "Text"
+    log_group  = aws_cloudwatch_log_group.lambda_error.name
+  }
 
   environment {
     variables = {
@@ -143,7 +166,7 @@ resource "aws_lambda_function" "lambda_error" {
   }
 
   depends_on = [
-    aws_iam_role_policy_attachment.lambda_cloudwatch_audit,
+    aws_iam_role_policy_attachment.lambda_error,
     aws_kms_key.lambda,
   ]
 
@@ -158,21 +181,12 @@ data "archive_file" "lambda_error" {
   output_path = "${path.module}/artifacts/aud-lmd-lambda-error.zip"
 }
 
-resource "aws_lambda_permission" "lambda_error" {
-  statement_id  = "AllowExecutionFromCloudWatch"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.lambda_error.function_name
-  principal     = "logs.${local.region}.amazonaws.com"
-  source_arn    = "arn:aws:logs:${local.region}:${data.aws_caller_identity.current.account_id}:log-group:*:*"
-}
-
-
 # ===============================================================================
 # AWS Lambda Function for Security Notice
 # ===============================================================================
 resource "aws_lambda_function" "lambda_security_notice" {
   function_name    = "aud-lmd-security-notice"
-  description      = "Lambda function for monitoring security notices for audit"
+  description      = "AWS Lambda function for Security Notice at audit environment"
   role             = aws_iam_role.lambda_security_notice.arn
   handler          = "lambda_function.lambda_handler"
   filename         = data.archive_file.lambda_security_notice.output_path
@@ -185,6 +199,11 @@ resource "aws_lambda_function" "lambda_security_notice" {
   architectures = [
     "arm64",
   ]
+
+  logging_config {
+    log_format = "Text"
+    log_group  = aws_cloudwatch_log_group.lambda_security_notice.name
+  }
 
   environment {
     variables = {
@@ -199,7 +218,7 @@ resource "aws_lambda_function" "lambda_security_notice" {
   }
 
   depends_on = [
-    aws_iam_role_policy_attachment.lambda_cloudwatch_audit,
+    aws_iam_role_policy_attachment.security_notice,
     aws_kms_key.lambda,
   ]
 
@@ -211,13 +230,5 @@ resource "aws_lambda_function" "lambda_security_notice" {
 data "archive_file" "lambda_security_notice" {
   type        = "zip"
   source_dir  = "${path.cwd}/files/lambda/lambda-security-notice"
-  output_path = "${path.module}/artifacts/aud-lmd-security-notice.zip"
-}
-
-resource "aws_lambda_permission" "lambda_security_notice" {
-  statement_id  = "AllowExecutionFromCloudWatch"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.lambda_security_notice.function_name
-  principal     = "logs.${local.region}.amazonaws.com"
-  source_arn    = "arn:aws:logs:${local.region}:${data.aws_caller_identity.current.account_id}:log-group:*:*"
+  output_path = "${path.module}/artifacts/aud-lmd-lambda-security-notice.zip"
 }
