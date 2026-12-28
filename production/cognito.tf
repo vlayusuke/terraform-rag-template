@@ -2,8 +2,11 @@
 # Amazon Cognito User Pool Configuration
 # ================================================================================
 resource "aws_cognito_user_pool" "main" {
-  name                     = "${local.project}-${local.env}-cgt-user-pool"
-  auto_verified_attributes = ["email"]
+  name = "${local.project}-${local.env}-cgt-user-pool"
+
+  auto_verified_attributes = [
+    "email",
+  ]
 
   password_policy {
     minimum_length    = 12
@@ -41,10 +44,23 @@ resource "aws_cognito_user_pool_client" "main" {
   name                                 = "${local.project}-${local.env}-cgt-client"
   user_pool_id                         = aws_cognito_user_pool.main.id
   allowed_oauth_flows_user_pool_client = true
-  allowed_oauth_flows                  = ["code"]
-  allowed_oauth_scopes                 = ["email", "openid", "profile"]
-  supported_identity_providers         = ["Google", "COGNITO"]
-  prevent_user_existence_errors        = "ENABLED"
+
+  allowed_oauth_flows = [
+    "code",
+  ]
+
+  allowed_oauth_scopes = [
+    "email",
+    "openid",
+    "profile",
+  ]
+
+  supported_identity_providers = [
+    "Google",
+    "COGNITO",
+  ]
+
+  prevent_user_existence_errors = "ENABLED"
 
   explicit_auth_flows = [
     "ALLOW_REFRESH_TOKEN_AUTH",
@@ -73,6 +89,11 @@ resource "aws_cognito_user_pool_client" "main" {
   ]
 }
 
+
+# ================================================================================
+# Amazon Cognito Google Identity Provider Configuration
+# Reference: https://docs.aws.amazon.com/ja_jp/cognito/latest/developerguide/google.html
+# ================================================================================
 resource "aws_cognito_identity_provider" "google" {
   user_pool_id  = aws_cognito_user_pool.main.id
   provider_name = "Google"
@@ -93,6 +114,10 @@ resource "aws_cognito_identity_provider" "google" {
   }
 }
 
+
+# ================================================================================
+# Amazon Cognito Log Delivery Configuration
+# ================================================================================
 resource "aws_cognito_log_delivery_configuration" "main" {
   user_pool_id = aws_cognito_user_pool.main.id
 
