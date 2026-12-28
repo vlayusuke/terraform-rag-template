@@ -1345,6 +1345,48 @@ resource "aws_iam_role_policy_attachment" "bastion_to_ssm" {
 }
 
 
+# ================================================================================
+# AWS IAM for Login SSH to Bastion
+# ================================================================================
+resource "aws_iam_policy" "ssh_login" {
+  name   = "${local.project}-${local.env}-iam-ssh-login-policy"
+  policy = data.aws_iam_policy_document.ssh_login.json
+
+  tags = {
+    Name = "${local.project}-${local.env}-iam-ssh-login-policy"
+  }
+}
+
+data "aws_iam_policy_document" "ssh_login" {
+  statement {
+    sid    = "AssumeLogin"
+    effect = "Allow"
+    actions = [
+      "sts:AssumeRole",
+    ]
+    resources = [
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${local.project}-${local.env}-iam-bastion-role",
+    ]
+  }
+
+  statement {
+    sid    = "EC2DescribeTags"
+    effect = "Allow"
+    actions = [
+      "ec2:DescribeTags",
+    ]
+    resources = [
+      aws_instance.ec2_bastion.arn,
+    ]
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "ssh_login" {
+  role       = aws_iam_role.bastion.name
+  policy_arn = aws_iam_policy.ssh_login.arn
+}
+
+
 # ===============================================================================
 # AWS IAM for Amazon CloudWatch Logs to Amazon Data Firehose
 # ===============================================================================
