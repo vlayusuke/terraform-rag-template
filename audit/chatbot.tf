@@ -77,6 +77,33 @@ resource "aws_chatbot_slack_channel_configuration" "audit_notifications_osaka" {
   }
 }
 
+# If you want to use Microsoft Teams, you can use the following resource instead of the above one.
+# resource "aws_chatbot_microsoft_teams_channel_configuration" "chatbot_audit_notifications_for_teams_osaka" {
+#   configuration_name          = "${local.project}-${local.env}-chatbot-notifications-for-teams-${local.dr_region}"
+#   iam_role_arn                = aws_iam_role.chatbot_audit.arn
+#   microsoft_teams_channel_id   = var.teams_channel_id
+#   microsoft_teams_tenant_id    = var.teams_tenant_id
+#   logging_level               = "INFO"
+#   user_authorization_required = false
+#
+#   guardrail_policy_arns = [
+#     aws_iam_policy.chatbot_audit_guardrail.arn,
+#   ]
+#
+#   sns_topic_arns = [
+#     aws_sns_topic.config_notifications.arn,
+#     aws_sns_topic.event_notifications_audit.arn,
+#   ]
+#
+#  depends_on = [
+#    aws_iam_role_policy_attachment.chatbot_audit,
+#  ]
+#
+#   tags = {
+#     Name = "${local.project}-${local.env}-chatbot-notifications-for-teams-${local.dr_region}"
+#   }
+# }
+
 
 # ===============================================================================
 # AWS Chatbot (Amazon Q Developer - us-east-1)
@@ -107,3 +134,30 @@ resource "aws_chatbot_slack_channel_configuration" "audit_notifications_virginia
     Name = "${local.project}-${local.env}-chatbot-notifications-for-slack-${local.global_region}"
   }
 }
+
+# If you want to use Microsoft Teams, you can use the following resource instead of the above one.
+# resource "aws_chatbot_microsoft_teams_channel_configuration" "chatbot_audit_notifications_for_teams_virginia" {
+#   configuration_name          = "${local.project}-${local.env}-chatbot-notifications-for-teams-${local.global_region}"
+#   iam_role_arn                = aws_iam_role.chatbot_audit.arn
+#   microsoft_teams_channel_id   = var.teams_channel_id
+#   microsoft_teams_tenant_id    = var.teams_tenant_id
+#   logging_level               = "INFO"
+#   user_authorization_required = false
+#
+#   guardrail_policy_arns = [
+#     aws_iam_policy.chatbot_audit_guardrail.arn,
+#   ]
+#
+#   sns_topic_arns = [
+#     aws_sns_topic.config_notifications.arn,
+#     aws_sns_topic.event_notifications_audit.arn,
+#   ]
+#
+#  depends_on = [
+#    aws_iam_role_policy_attachment.chatbot_audit,
+#  ]
+#
+#   tags = {
+#     Name = "${local.project}-${local.env}-chatbot-notifications-for-teams-${local.global_region}"
+#   }
+# }
