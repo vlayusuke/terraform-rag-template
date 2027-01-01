@@ -1249,6 +1249,98 @@ resource "aws_iam_role_policy_attachment" "cloudwatch_synthetics" {
 
 
 # ================================================================================
+# AWS IAM for AWS Backup
+# ================================================================================
+resource "aws_iam_role" "backup" {
+  name               = "${local.project}-${local.env}-iam-backup-role"
+  assume_role_policy = data.aws_iam_policy_document.backup_assume.json
+
+  tags = {
+    Name = "${local.project}-${local.env}-iam-backup-role"
+  }
+}
+
+data "aws_iam_policy_document" "backup_assume" {
+  statement {
+    sid    = "BackupAssume"
+    effect = "Allow"
+    actions = [
+      "sts:AssumeRole",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "backup.amazonaws.com",
+      ]
+    }
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "backup_managed" {
+  role       = aws_iam_role.backup.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup"
+}
+
+resource "aws_iam_role_policy" "backup_kms" {
+  name = "${local.project}-${local.env}-iam-backup-kms-policy"
+  role = aws_iam_role.backup.id
+
+  policy = data.aws_iam_policy_document.backup_kms.json
+}
+
+data "aws_iam_policy_document" "backup_kms" {
+  statement {
+    sid    = "UseAuroraBackupKeys"
+    effect = "Allow"
+    actions = [
+      "kms:Decrypt",
+      "kms:Encrypt",
+      "kms:GenerateDataKey*",
+      "kms:ReEncrypt*",
+      "kms:DescribeKey",
+    ]
+    resources = [
+      aws_kms_key.aurora.arn,
+      aws_kms_key.backup_vault.arn,
+      aws_kms_key.backup_vault_osaka.arn,
+    ]
+  }
+}
+
+resource "aws_iam_role" "backup_restore" {
+  name               = "${local.project}-${local.env}-iam-backup-restore-role"
+  assume_role_policy = data.aws_iam_policy_document.backup_restore_assume.json
+
+  tags = {
+    Name = "${local.project}-${local.env}-iam-backup-restore-role"
+  }
+}
+
+data "aws_iam_policy_document" "backup_restore_assume" {
+  statement {
+    sid    = "BackupRestoreAssume"
+    effect = "Allow"
+    actions = [
+      "sts:AssumeRole",
+    ]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "backup.amazonaws.com",
+      ]
+    }
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "backup_restore_managed" {
+  role       = aws_iam_role.backup_restore.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForRestores"
+}
+
+
+# ================================================================================
 # Amazon EC2 Instance Profile for Bastion
 # ================================================================================
 resource "aws_iam_instance_profile" "bastion" {
@@ -1721,6 +1813,22 @@ data "aws_iam_policy_document" "dlm_assume" {
         "dlm.amazonaws.com",
       ]
     }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values = [
+        data.aws_caller_identity.current.account_id,
+      ]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values = [
+        "arn:aws:dlm:${local.region}:${data.aws_caller_identity.current.account_id}:policy/*",
+      ]
+    }
   }
 }
 
@@ -1735,42 +1843,6 @@ resource "aws_iam_policy" "dlm" {
 }
 
 data "aws_iam_policy_document" "dlm" {
-  statement {
-    sid    = "DLMFullAccess"
-    effect = "Allow"
-    actions = [
-      "dlm:*",
-    ]
-    resources = [
-      "arn:aws:dlm:${local.region}:${data.aws_caller_identity.current.account_id}:*",
-    ]
-  }
-
-  statement {
-    sid    = "AllowPassRole"
-    effect = "Allow"
-    actions = [
-      "iam:PassRole",
-    ]
-    resources = [
-      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/AWSDataLifecycleManagerDefaultRole",
-      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/AWSDataLifecycleManagerDefaultRoleForAMIManagement",
-      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/service-role/AWSDataLifecycleManagerDefaultRole",
-      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/service-role/AWSDataLifecycleManagerDefaultRoleForAMIManagement",
-    ]
-  }
-
-  statement {
-    sid    = "AllowListRoles"
-    effect = "Allow"
-    actions = [
-      "iam:ListRoles",
-    ]
-    resources = [
-      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/*",
-    ]
-  }
-
   statement {
     sid    = "ControlVolumesAndSnapshots"
     effect = "Allow"
@@ -1789,14 +1861,10 @@ data "aws_iam_policy_document" "dlm" {
       "ec2:DescribeSnapshotAttribute",
       "ec2:ModifySnapshotTier",
       "ec2:DescribeSnapshotTierStatus",
-      "ec2:DescribeRegions",
       "ec2:DescribeAvailabilityZones",
-      "kms:DescribeKey",
-      "kms:ListAliases",
     ]
     resources = [
-      "arn:aws:ec2:${local.region}:${data.aws_caller_identity.current.account_id}:volume/*",
-      "arn:aws:ec2:${local.region}:${data.aws_caller_identity.current.account_id}:snapshot/*",
+      "*",
     ]
   }
 
@@ -1807,8 +1875,41 @@ data "aws_iam_policy_document" "dlm" {
       "ec2:CreateTags",
     ]
     resources = [
-      "arn:aws:ec2:${local.region}:${data.aws_caller_identity.current.account_id}:snapshot/*",
+      "arn:aws:ec2:*::snapshot/*",
     ]
+  }
+
+  statement {
+    sid    = "UseEBSKey"
+    effect = "Allow"
+    actions = [
+      "kms:Decrypt",
+      "kms:DescribeKey",
+      "kms:GenerateDataKeyWithoutPlaintext",
+      "kms:ReEncrypt*",
+    ]
+    resources = [
+      aws_kms_key.ebs.arn,
+    ]
+  }
+
+  statement {
+    sid    = "CreateEBSKeyGrant"
+    effect = "Allow"
+    actions = [
+      "kms:CreateGrant",
+    ]
+    resources = [
+      aws_kms_key.ebs.arn,
+    ]
+
+    condition {
+      test     = "Bool"
+      variable = "kms:GrantIsForAWSResource"
+      values = [
+        "true",
+      ]
+    }
   }
 
   statement {
